@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+
+# Earlier nested scaffold; the root-level folders are the app architecture.
+/junior2-media/

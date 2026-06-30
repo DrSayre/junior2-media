@@ -1,0 +1,36 @@
+{
+  "campName": "Junior 2",
+  "year": "2026",
+  "timezone": "America/New_York",
+  "allowedMimeTypes": ["image/*", "video/*"],
+  "days": [
+    {
+      "id": "day-1",
+      "label": "Day 1",
+      "date": "2026-07-13"
+    },
+    {
+      "id": "day-2",
+      "label": "Day 2",
+      "date": "2026-07-14"
+    },
+    {
+      "id": "day-3",
+      "label": "Day 3",
+      "date": "2026-07-15"
+    },
+    {
+      "id": "arrival",
+      "label": "Arrival / Setup",
+      "date": "2026-07-12",
+      "isFallback": true
+    }
+  ],
+  "counselors": [
+    {
+      "name": "Sample Counselor",
+      "slug": "sample-counselor",
+      "token": "demo-counselor"
+    }
+  ]
+}
