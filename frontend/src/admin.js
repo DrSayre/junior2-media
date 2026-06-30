@@ -12,7 +12,7 @@ export async function loadMockMedia() {
 
 export function getAdminModel(config, mediaItems, filters) {
   const visibleItems = mediaItems.filter((item) => {
-    const dayMatches = filters.dayId === 'all' || item.dayId === filters.dayId
+    const dayMatches = filters.dayId === 'all' || item.campDay.id === filters.dayId
     const statusMatches = filters.status === 'all' || item.status === filters.status
 
     return dayMatches && statusMatches
@@ -29,8 +29,8 @@ export function getAdminModel(config, mediaItems, filters) {
 }
 
 function getStats(items) {
-  const videos = items.filter((item) => item.kind === 'video')
-  const photos = items.filter((item) => item.kind === 'photo')
+  const videos = items.filter((item) => item.mediaKind === 'video')
+  const photos = items.filter((item) => item.mediaKind === 'photo')
   const reviewCount = items.filter((item) => item.status === 'needs-review').length
   const totalBytes = items.reduce((sum, item) => sum + item.sizeBytes, 0)
 
@@ -47,33 +47,33 @@ function getCounselorSummary(items) {
   const summaries = new Map()
 
   for (const item of items) {
-    const current = summaries.get(item.counselorName) || {
-      name: item.counselorName,
+    const current = summaries.get(item.counselor.token) || {
+      name: item.counselor.name,
       count: 0,
       reviewCount: 0,
-      cabins: new Set(),
+      tokens: new Set(),
     }
 
     current.count += 1
     current.reviewCount += item.status === 'needs-review' ? 1 : 0
-    current.cabins.add(item.cabin)
-    summaries.set(item.counselorName, current)
+    current.tokens.add(item.counselor.token)
+    summaries.set(item.counselor.token, current)
   }
 
   return [...summaries.values()]
     .map((summary) => ({
       ...summary,
-      cabins: [...summary.cabins].join(', '),
+      tokens: [...summary.tokens].join(', '),
     }))
     .sort((a, b) => b.count - a.count)
 }
 
 function getStorageNeeds() {
   return [
-    'dayId and dayLabel',
-    'counselor token plus display name',
-    'original file name, size, type, and media kind',
-    'capturedAt when available, uploadedAt always',
-    'review status, tags, cabin/group, thumbnail URL',
+    'uploadId and UUID-style objectKey',
+    'originalFileName, contentType, sizeBytes, mediaKind',
+    'validated counselor identity from counselorToken',
+    'campDay from the backend config',
+    'status and uploadedAt from the upload contract',
   ]
 }

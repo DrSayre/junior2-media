@@ -234,6 +234,37 @@ h1 {
   font-size: 0.9rem;
 }
 
+.contract-results {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  background: #f7fbfa;
+}
+
+.contract-results h2 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+
+.contract-results ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.contract-results li {
+  display: grid;
+  gap: 3px;
+}
+
+.contract-results span,
+.contract-results small {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
 .primary-action {
   min-height: 52px;
   border: 0;
@@ -520,6 +551,17 @@ h1 {
   margin: 0;
   overflow-wrap: anywhere;
   font-size: 0.9rem;
+}
+
+.object-key {
+  margin: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #f5f6f4;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
 }
 
 .tag-row span {

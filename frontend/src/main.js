@@ -1,11 +1,6 @@
-import { requestPresignedUpload } from './api.js'
+import { requestUploadContract, validateUploadSession } from './api.js'
 import { getAdminModel, loadMockMedia } from './admin.js'
-import {
-  detectCampDay,
-  findCounselor,
-  getTokenFromUrl,
-  loadCampConfig,
-} from './config.js'
+import { detectCampDay, getTokenFromUrl, loadCampConfig } from './config.js'
 import './style.css'
 
 const state = {
@@ -13,6 +8,7 @@ const state = {
   counselor: null,
   day: null,
   files: [],
+  uploadContracts: [],
   mediaItems: [],
   adminFilters: {
     dayId: 'all',
@@ -36,11 +32,17 @@ async function init() {
       state.status = 'ready'
       state.message = 'Review the camp media pipeline.'
     } else {
-      state.counselor = findCounselor(state.config, getTokenFromUrl())
-      state.status = state.counselor ? 'ready' : 'missing-token'
-      state.message = state.counselor
+      const session = await validateUploadSession({
+        campConfig: state.config,
+        counselorToken: getTokenFromUrl(),
+      })
+
+      state.counselor = session.counselor || null
+      state.day = session.campDay || state.day
+      state.status = session.valid ? 'ready' : 'missing-token'
+      state.message = session.valid
         ? 'Choose photos or videos from today.'
-        : 'Scan your counselor QR code to unlock uploads.'
+        : session.message
     }
   } catch (error) {
     state.status = 'error'
@@ -179,6 +181,7 @@ function renderUploader() {
   const fileList = state.files.length
     ? state.files.map(renderFile).join('')
     : '<li class="empty">No files selected yet.</li>'
+  const contracts = state.uploadContracts.length ? renderUploadContracts() : ''
 
   return `
     <form class="upload-form">
@@ -198,8 +201,9 @@ function renderUploader() {
       <ul class="file-list">${fileList}</ul>
 
       <button class="primary-action" type="submit" ${disabled || !state.files.length ? 'disabled' : ''}>
-        Prepare upload
+        Prepare upload contract
       </button>
+      ${contracts}
     </form>
   `
 }
@@ -253,16 +257,16 @@ async function prepareUploads() {
   try {
     const results = await Promise.all(
       state.files.map((file) =>
-        requestPresignedUpload(file, {
-          campYear: state.config.year,
-          counselor: state.counselor,
-          day: state.day,
+        requestUploadContract(file, {
+          campConfig: state.config,
+          counselorToken: state.counselor.token,
         }),
       ),
     )
 
     state.status = 'ready'
-    state.message = `Prepared ${results.length} upload${results.length === 1 ? '' : 's'}.`
+    state.message = `Prepared ${results.length} backend upload contract${results.length === 1 ? '' : 's'}.`
+    state.uploadContracts = results
     state.files = []
   } catch (error) {
     state.status = 'error'
@@ -270,6 +274,27 @@ async function prepareUploads() {
   }
 
   render()
+}
+
+function renderUploadContracts() {
+  return `
+    <section class="contract-results" aria-label="Prepared upload contracts">
+      <h2>Prepared Contracts</h2>
+      <ul>
+        ${state.uploadContracts
+          .map(
+            (contract) => `
+              <li>
+                <strong>${contract.originalFileName}</strong>
+                <span>${contract.objectKey}</span>
+                <small>${contract.status} - ${contract.contentType} - ${formatBytes(contract.sizeBytes)}</small>
+              </li>
+            `,
+          )
+          .join('')}
+      </ul>
+    </section>
+  `
 }
 
 function isAllowedFile(file) {
@@ -312,7 +337,7 @@ function renderCounselorSummary(summary) {
   return `
     <li>
       <strong>${summary.name}</strong>
-      <span>${summary.count} uploads - ${summary.reviewCount} to review - ${summary.cabins}</span>
+      <span>${summary.count} uploads - ${summary.reviewCount} to review - ${summary.tokens}</span>
     </li>
   `
 }
@@ -324,27 +349,36 @@ function renderMediaCard(item) {
       <div class="media-card-body">
         <div class="media-card-topline">
           <span class="status-pill ${item.status}">${formatStatus(item.status)}</span>
-          <span>${item.kind}${item.durationSeconds ? ` - ${item.durationSeconds}s` : ''}</span>
+          <span>${item.mediaKind}${item.durationSeconds ? ` - ${item.durationSeconds}s` : ''}</span>
         </div>
-        <h3>${item.fileName}</h3>
+        <h3>${item.originalFileName}</h3>
         <dl>
           <div>
             <dt>Day</dt>
-            <dd>${item.dayLabel}</dd>
+            <dd>${item.campDay.label}</dd>
           </div>
           <div>
             <dt>Counselor</dt>
-            <dd>${item.counselorName}</dd>
+            <dd>${item.counselor.name}</dd>
           </div>
           <div>
-            <dt>Cabin</dt>
-            <dd>${item.cabin}</dd>
+            <dt>Status</dt>
+            <dd>${formatStatus(item.status)}</dd>
           </div>
           <div>
             <dt>Uploaded</dt>
             <dd>${formatDateTime(item.uploadedAt)}</dd>
           </div>
+          <div>
+            <dt>Content</dt>
+            <dd>${item.contentType}</dd>
+          </div>
+          <div>
+            <dt>Size</dt>
+            <dd>${formatBytes(item.sizeBytes)}</dd>
+          </div>
         </dl>
+        <p class="object-key">${item.objectKey}</p>
         <div class="tag-row">
           ${item.tags.map((tag) => `<span>${tag}</span>`).join('')}
         </div>
